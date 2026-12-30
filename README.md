@@ -1,95 +1,94 @@
-# PUMPS · KINETIC
+<p align="center">
+  <a href="https://pumps-rho.vercel.app"><img src="docs/images/banner.webp" alt="PUMPS, a gym journal. Log it once, even with no signal. See your strength grow and train with friends. Five modes: Standard, Monk, Revenge, Winter and Happy." width="100%"></a>
+</p>
 
-A premium, offline-capable gym training app — log workouts, track real strength progress, fuel with nutrition, and compete with friends. Built as a disciplined modular monolith: **Next.js 16 (App Router) + Supabase + TanStack Query**, with an AI layer behind authenticated, schema-validated boundaries.
+PUMPS is a gym journal for people who keep score. You log a workout as you train, watch your lifts climb, and see where you stand against your friends. If the gym has no signal, your workout is kept on your phone and sent when you're back online.
 
-> Live: [pumps-rho.vercel.app](https://pumps-rho.vercel.app)
+**[Open the app](https://pumps-rho.vercel.app)**
 
----
+## What it does
 
-## Highlights
-
-- **Frictionless, offline-first logging.** An in-progress workout survives a refresh or crash (local draft), and a workout finished in a gym dead zone is **queued and auto-synced** when you reconnect — a logged set is never lost.
-- **One source of truth for every number.** Volume, estimated 1RM, streaks, muscle split, and training-readiness all come from one pure, **unit-tested** metrics module — so the dashboard, progress, and profile can never disagree.
-- **AI that's a typed subsystem, not a prompt-on-a-button.** Free-text workout parsing, routine generation, calorie scanning, and journal insights run server-side with **Zod-validated structured output**, per-tier **quota metering**, and latency/usage observability.
-- **Five motivation modes.** Standard · Monk · Revenge · Winter · Happy — each re-themes the entire UI from a single `--accent` token, no flicker.
-- **Trustworthy data.** Row-Level Security on every user table, soft deletes, an audit trail, and a one-click data export (CSV + JSON).
-
-## Features
-
-| Area | What's there |
+| | |
 |---|---|
-| **Workouts** | Live logger with drafts + offline sync; per-session volume; soft-deletable, recoverable history |
-| **Progress** | Max-weight & estimated-1RM curves, weekly volume, muscle-group split |
-| **Dashboard** | Greeting, streak, stats, volume history, **training readiness** (acute:chronic workload) |
-| **Nutrition** | Macro ring + bars, meals by type, AI calorie scan |
-| **Journal** | Daily/weekly entries, mood/energy, AI coaching insights |
-| **Social** | Squads, competitions, global + per-exercise leaderboards (podium) |
-| **Media** | Private progress photos via signed URLs |
-| **Account** | Subscription tiers + AI quota, data export, admin audit panel |
+| **Workouts** | Log sets as you go. A refresh or crash doesn't lose the session, and deleted workouts can be recovered |
+| **Progress** | Heaviest weight, estimated one-rep max, weekly volume and which muscles you train |
+| **Dashboard** | Your streak, your history, and how ready you are to train, based on recent load |
+| **Food** | Calories and macros by meal, with a photo scan |
+| **Journal** | Daily and weekly notes, mood and energy, with AI suggestions |
+| **Friends** | Squads, competitions and leaderboards, overall and for each exercise |
+| **Photos** | Private progress pictures, opened through links that expire |
+| **Your data** | Download everything as CSV or JSON |
 
-## Tech stack
+Pick a mode and the whole app changes colour and mood with you: Standard, Monk, Revenge, Winter or Happy.
 
-- **Framework** — Next.js 16 (App Router) · React 19 · TypeScript
-- **Data** — Supabase (Postgres, Auth, Storage) · Row-Level Security · TanStack Query (client cache, optimistic mutations, offline queue)
-- **AI** — DeepSeek via a server-side, Zod-validated orchestration layer
-- **UI** — Tailwind CSS 4 · a CSS-variable design system (`globals.css` + `components/ui/kinetic.tsx`) · shadcn/ui · Recharts · three.js / R3F (landing hero) · Lucide
-- **Validation / tooling** — Zod · Bun · ESLint
-- **Ops** — Vercel (Git-deploy) · Vercel Analytics + Speed Insights · structured logging with a Sentry-ready error seam
+## How it's built
 
-## Getting started
+```mermaid
+flowchart LR
+  A["Your phone"] -->|online| C["Supabase<br/>your rows only"]
+  A -->|no signal| B["Waiting list<br/>on the device"]
+  B -->|back online| C
+  C --> D["One set of sums<br/>metrics.ts"]
+  D --> E["Dashboard, progress<br/>and profile"]
+  A --> F["AI routes<br/>signed in, limited, checked"]
+```
 
-Requires [Bun](https://bun.sh).
+- **Every number comes from one place.** Volume, one-rep max, streaks and readiness are worked out in [`src/lib/metrics.ts`](src/lib/metrics.ts), so two screens can't disagree. It has 31 tests.
+- **Your rows are yours.** The database checks who is asking on every user table.
+- **AI is kept on a lead.** Its answers must match a fixed shape before they're used, and free accounts get 15 requests a day.
+
+Made with Next.js 16, React 19, TypeScript, Tailwind CSS 4, TanStack Query, Supabase and DeepSeek.
+
+## Run it
+
+You need [Bun](https://bun.sh) and a [Supabase](https://supabase.com) project.
 
 ```bash
+git clone https://github.com/francisreubenr-rvu/pumps.git
+cd pumps
 bun install
-bun dev          # http://localhost:3000
 ```
-
-Other scripts:
-
-```bash
-bun run build    # production build
-bun run lint     # eslint
-bun test         # unit tests (metrics module)
-```
-
-### Environment
 
 Create `.env.local`:
 
 ```bash
 NEXT_PUBLIC_SUPABASE_URL=https://<project>.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<anon-key>
-SUPABASE_SERVICE_ROLE_KEY=<service-role-key>   # server-only (AI insight persistence, ops)
-DEEPSEEK_API_KEY=<key>                          # AI features; routes 503 cleanly without it
-# DEEPSEEK_VISION_MODEL=<model>                 # optional — calorie scan vision model
-# NEXT_PUBLIC_SITE_URL=https://your-domain      # optional — OG/metadata base
+SUPABASE_SERVICE_ROLE_KEY=<service-role-key>   # server only
+DEEPSEEK_API_KEY=<key>                         # optional, for the AI features
+# DEEPSEEK_VISION_MODEL=<model>                # optional, for the food scan
+# NEXT_PUBLIC_SITE_URL=https://your-domain     # optional, for link previews
 ```
 
-### Database
-
-SQL migrations live in [`supabase/migrations/`](supabase/migrations) and apply in order:
+Set up the database, then start the app at `http://localhost:3000`:
 
 ```bash
 supabase link --project-ref <ref>
 supabase db push
+bun dev
 ```
 
-If the project predates CLI management, mark the already-applied migrations first:
-`supabase migration repair --status applied 00001 … 0000N`. Database tests (pgTAP) run with `supabase test db` (requires the local stack).
+| Command | What it does |
+|---|---|
+| `bun test` | Runs the tests for the numbers |
+| `bun run lint` | Checks the code |
+| `bun run build` | Makes a production build |
+| `supabase test db` | Tests who can see which rows, on a local database |
 
-## Architecture
+> [!NOTE]
+> If your database was set up before these migrations were tracked, mark the ones you already have first: `supabase migration repair --status applied 00001 0000N`.
 
-A **modular monolith** — boundaries by domain, not microservices:
+A push to `main` goes live on Vercel. Apply new migrations at the same time.
 
-- **Data layer.** Reads flow through cached TanStack Query hooks (`src/lib/queries/`); writes through mutation hooks with optimistic updates and a persistent offline queue (`src/lib/offline-queue.ts`).
-- **Canonical metrics.** `src/lib/metrics.ts` owns every derived number (pure, unit-tested) — screens never recompute ad hoc.
-- **Trust.** RLS on all user data; soft deletes (`deleted_at`) hidden at the policy layer; an `audit_events` trail; admin role via a non-recursive `SECURITY DEFINER` check.
-- **AI.** `src/lib/deepseek.ts` wraps the model in JSON mode + Zod validation + a repair retry; routes are auth-gated and quota-metered (`src/lib/entitlements.ts`).
-- **Observability.** Structured logger (`src/lib/log.ts`) feeding client + server error capture, with a drop-in seam for Sentry.
+## Files
 
-The full build history and forward roadmap — Stage 0 (foundation) → Stage 3 (mid-scale SaaS rigor) — is in [`docs/WORLD_CLASS_ROADMAP.md`](docs/WORLD_CLASS_ROADMAP.md). The `/rebuild` route renders the design-system reference.
+```text
+src/app/          one folder per page, and the API routes
+src/components/   interface parts and charts
+src/lib/          numbers, offline queue, AI, data access
+supabase/         database migrations and tests
+docs/             the roadmap
+DESIGN.md         the design language
+```
 
-## Deployment
-
-Auto-deploys to Vercel on push to `main`. Set the environment variables above in the Vercel project, and apply pending Supabase migrations with each release.
+[docs/WORLD_CLASS_ROADMAP.md](docs/WORLD_CLASS_ROADMAP.md) has the build history and what comes next. The `/rebuild` page shows the design system.
